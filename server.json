@@ -1,0 +1,16 @@
+{
+  "serviceId": "pan-driver",
+  "serviceName": "DsPlayer 网盘驱动",
+  "workDir": "pan-driver",
+  "entry": "index.js",
+  "port": 5870,
+  "runtime": "node",
+  "healthType": "tcp",
+  "autoStart": true,
+  "desc": "17 家网盘登录 / 分享检测 / 分享解析 / 取直链（照 z7786/wenxi 移植，AGPL-3.0）",
+  "version": "0.1.0",
+  "env": {
+    "PAN_DRIVER_DATA": "__filesDir__/pan-driver",
+    "PORT": "5870"
+  }
+}

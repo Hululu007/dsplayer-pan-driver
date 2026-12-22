@@ -1,0 +1,23 @@
+{
+  "name": "dsplayer-pan-driver",
+  "version": "1.0.0",
+  "description": "DsPlayer 网盘驱动服务：17 家网盘的登录 / 分享检测 / 分享解析 / 取直链，逐家照 z7786/wenxi 移植",
+  "license": "AGPL-3.0-only",
+  "type": "commonjs",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*_test.js\"",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  },
+  "dependencies": {
+    "@noble/secp256k1": "^2.3.0"
+  }
+}

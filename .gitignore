@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.zip
+*.log
+.token
+token
+pending-cleanup.json
