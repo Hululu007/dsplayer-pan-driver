@@ -401,11 +401,14 @@ async function main() {
   process.on('SIGINT', shutdown);
 }
 
-if (require.main === module) {
-  main().catch((e) => {
+/** 启动服务；失败打印原因并以 1 退出。入口 main.js 无条件调用它。 */
+function start() {
+  return main().catch((e) => {
     console.error(`[pan-driver] 启动失败：${e?.message ?? e}`);
     process.exit(1);
   });
 }
 
-module.exports = { PanDriverServer, resolveToken, NAME, VERSION };
+if (require.main === module) start();
+
+module.exports = { PanDriverServer, resolveToken, start, NAME, VERSION };

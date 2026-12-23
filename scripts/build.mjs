@@ -22,9 +22,10 @@ const workDir = manifest.workDir;
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(stage, workDir), { recursive: true });
 
-// 1. 单文件 bundle（CJS，入口即服务）
+// 1. 单文件 bundle（CJS；入口 main.js 无条件启动——不能靠 require.main 判定，
+//    见 main.js 头注）
 await build({
-  entryPoints: [join(root, 'server.js')],
+  entryPoints: [join(root, 'main.js')],
   outfile: join(stage, workDir, manifest.entry ?? 'index.js'),
   bundle: true,
   platform: 'node',
