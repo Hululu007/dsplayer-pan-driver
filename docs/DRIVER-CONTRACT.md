@@ -111,6 +111,11 @@ class XDriver {
 - `readyWhen.type === 'cookie_has'` 是**全集语义**：`names` 里的 Cookie 全部出现才算就绪。某家只列一个名字（如天翼的 `COOKIE_LOGIN_USER`）是因为另一个名字是可选形态，壳应在该名字出现时允许用户手动点完成。
 - 城通的图片验证码 step 额外带 `imageHeaders`：壳拉取 `image` 时必须带上这些头（含登录会话 Cookie）。
 - 天翼的 web 描述带 `capture:'script'` 时 `url` 可能是服务生成的 `data:text/html` 验证页（滑块 / 点选手势采集），壳照常加载即可。
+- `pageScript`（可选）：`capture` 非 `script` 时壳随轮询周期执行的页面辅助 JS（不采集返回值）。百度网页登录用它把官方登录弹窗压回手机可视区。
+- `wideViewport: false`（可选，默认 true）：`desktopMode` 页面在手机上若内容比屏幕宽，壳会按内容宽度重载并缩到一屏（可双指缩放）。窄屏下本就自适应良好的页面（百度）置 false 关闭。
+- `capture:'localStorage'`：`storageKeys` 全部有值即自动完成（同 `readyWhen` 全集语义）。
+- 短信 step 可带 `resend: true` 声明支持重发：壳给出「重新发送」入口，回传 `input.resend === true`。
+- **多步骤登录复用同一采集页**（百度短信 / 扫码）：`capture:'script'` 的观察步骤每轮都返回非空快照，壳不能「非空即关页重开」——同一 `flowId` 的连续 web 步骤须复用同一个 WebView（脚本结果与上次相同则不上报），流程结束才关页；`webResult` 放在 `input.webResult`。
 - 非 `login/*` 的接口也可能返回 409 `need_web`（如 `/pan/share/resolve` 遇到城通托管验证），此时 `web.flowId` 不存在，壳把采集结果放 `webResult` 重发**原请求**。
 
 ### 4. `webResult`（壳回传，放在 `input.webResult`）
