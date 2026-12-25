@@ -531,7 +531,8 @@ test('分享取链：FileTooLarge 走移动签名路线', async () => {
     if (url.startsWith('https://api.cloud.189.cn/open/file/getFileDownloadUrl.action')) {
       signature = options.headers.Signature;
       assert.equal(options.headers.AccessToken, 'AT1');
-      assert.equal(options.headers.Signature, accessSignature({ fileId: 'f1', AccessToken: 'AT1', Timestamp: options.headers.Timestamp }));
+      // 移动兜底传完整 params（wenxi tianyi.dart:1280，分享场景含 dt/shareId）
+      assert.equal(options.headers.Signature, accessSignature({ fileId: 'f1', dt: 1, shareId: '9004', AccessToken: 'AT1', Timestamp: options.headers.Timestamp }));
       assert.equal(options.headers.Referer, 'https://h5.cloud.189.cn/share.html');
       return okT({ fileDownloadUrl: 'https://download.cloud.189.cn/mobile/x' });
     }

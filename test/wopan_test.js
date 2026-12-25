@@ -467,3 +467,27 @@ test('协议头与时间归一（wopan.dart:107-122、personalCloudDate）', () 
   assert.equal(personalCloudDate('2024-01-02'), '2024-01-02');
   assert.equal(personalCloudDate('2024-01-02 03:04:05'), '2024-01-02 03:04:05');
 });
+
+test('分享子目录：重复 id 去重（JS Set.add 语义修正，wopan.dart:310-315）', async () => {
+  const { driver } = newDriver();
+  const share = { mode: 'share', rootId: '0', metadata: { shareId: 'SH1', passcode: '', clientId: PROTOCOL.clientId } };
+  const fake = installFake((method, url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.header.key, 'QueryShareFiles');
+    return wp({
+      DATA: dataOf({
+        files: [
+          { id: 'f1', name: '重复项', type: 1, fid: 'F1', fileType: '0' },
+          { id: 'f1', name: '重复项', type: 1, fid: 'F1', fileType: '0' },
+          { id: 'f2', name: '另一项', type: 1, fid: 'F2', fileType: '0' },
+        ],
+      }, { channel: 'wohome', access: ACCESS }),
+    });
+  });
+  try {
+    const out = await driver.shareList({ share, parent: 'd1', auth: AUTH });
+    assert.deepEqual(out.files.map((f) => f.id), ['f1', 'f2']);
+  } finally {
+    fake.restore();
+  }
+});

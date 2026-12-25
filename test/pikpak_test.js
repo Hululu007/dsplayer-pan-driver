@@ -702,3 +702,23 @@ test('网页登录：采集不到回 web step', async () => {
   await assert.rejects(driver.personalList({ auth: null }), LoginRequired);
   await assert.rejects(new AppError('x') ? driver.personalFileUrl({ file: { id: 'f1', isDirectory: false }, auth: null }) : null, LoginRequired);
 });
+
+test('个人盘：服务层 parent=0 映射为根目录空串（wenxi openPersonal rootId=\'\'）', async () => {
+  let sentParent = null;
+  const fake = installFake(passwordRoutes((method, url) => {
+    if (bare(url) === `${API}/drive/v1/files`) {
+      sentParent = new URL(url).searchParams.get('parent_id');
+      return { status: 200, body: { files: [{ id: 'f1', name: 'a.mp4', kind: 'drive#file', size: 100, parent_id: '' }], next_page_token: '' } };
+    }
+    return undefined;
+  }));
+  try {
+    const { driver } = newDriver();
+    const auth = { primary: ACCESS, accessToken: ACCESS, refreshToken: REFRESH, expiresAt: String(FIXED + 7200000), deviceId: DEVICE, userId: 'user1' };
+    const out = await driver.personalList({ parent: '0', auth });
+    assert.equal(out.files[0].id, 'f1');
+    assert.equal(sentParent, '');
+  } finally {
+    fake.restore();
+  }
+});

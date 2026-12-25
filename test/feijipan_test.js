@@ -162,7 +162,7 @@ test('网页登录：采集脚本 → appToken/uuid → done；采不到回 web 
     assert.equal(step.web.url, 'https://www.feijipan.com/console/files/0');
     assert.equal(step.web.capture, 'script');
     assert.match(step.web.script, /disk-pc-vuex/);
-    assert.deepEqual(step.web.storageOrigins, ['https://feijipan.com', 'https://share.feijipan.com']);
+    assert.deepEqual(step.web.storageOrigins, ['https://feijipan.com', 'https://www.feijipan.com', 'https://share.feijipan.com']);
 
     const done = await driver.loginPoll({
       input: { webResult: { value: JSON.stringify({ appToken: TOKEN, uuid: UUID }) } },

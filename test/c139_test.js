@@ -61,12 +61,12 @@ function routes(extra) {
   };
 }
 
-test('meta：仅网页登录', () => {
+test('meta：网页 + 直填 Cookie 登录', () => {
   const { driver } = newDriver();
   const meta = driver.meta();
   assert.equal(meta.id, 'c139');
   assert.equal(meta.label, '中国移动云盘');
-  assert.deepEqual(meta.loginModes, ['web']);
+  assert.deepEqual(meta.loginModes, ['web', 'cookie']);
   assert.equal(meta.supportsShare, true);
   assert.equal(meta.probeable, true);
 });

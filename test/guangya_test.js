@@ -689,3 +689,47 @@ test('直填 token：candidate + done', async () => {
     fake.restore();
   }
 });
+
+test('probe：刷新失效且带密码时自动重登（wenxi _renew 的 password 分支）', async () => {
+  let signins = 0;
+  const fake = installFake(routes((method, url) => {
+    if (url.includes('/v1/auth/token')) return json(400, { error: 'invalid_grant' });
+    if (url.includes('/v1/shield/captcha/init')) return json(200, { captcha_token: 'tok-shield-0001-ok' });
+    if (url.includes('/v1/auth/signin')) {
+      signins += 1;
+      return json(200, { access_token: ACCESS + 'P', refresh_token: REFRESH + 'P', expires_in: 7200, token_type: 'Bearer' });
+    }
+    return undefined;
+  }));
+  try {
+    const { driver } = newDriver();
+    const out = await driver.probe({
+      auth: { ...AUTH, expiresAt: String(FIXED), authType: 'passwordToken', username: 'user@example.com', password: 'pw' },
+    });
+    assert.equal(out.ok, true);
+    assert.equal(signins, 1);
+    assert.equal(out.authPatch.accessToken, ACCESS + 'P');
+    assert.equal(out.authPatch.refreshToken, REFRESH + 'P');
+    assert.equal(out.authPatch.autoLoginBlocked, '0');
+  } finally {
+    fake.restore();
+  }
+});
+
+test('probe：刷新失效且无密码时不重登，要求重新登录', async () => {
+  const fake = installFake(routes((method, url) => {
+    if (url.includes('/v1/auth/token')) return json(400, { error: 'invalid_grant' });
+    if (url.includes('/v1/auth/signin')) return json(200, {});
+    return undefined;
+  }));
+  try {
+    const { driver } = newDriver();
+    await assert.rejects(
+      driver.probe({ auth: { ...AUTH, expiresAt: String(FIXED) } }),
+      /光鸭登录凭据已失效/,
+    );
+    assert.equal(fake.urls('/v1/auth/signin').length, 0);
+  } finally {
+    fake.restore();
+  }
+});
