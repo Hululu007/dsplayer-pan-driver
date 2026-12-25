@@ -466,3 +466,79 @@ test('空间不足回退直链：直链接口响应格式异常的文案对齐 w
     fake.restore();
   }
 });
+
+test('个人盘下载：默认走快传通道（自会话四步，直链换下载 UA）', async () => {
+  const fake = installFake((m, url) => {
+    if (url.includes('/1/clouddrive/member')) return ok({ nickname: '测试用户', use_capacity: '1', total_capacity: '1024' });
+    if (url.includes('/chat/conv/list')) return ok({ conversations: [{ conversation_id: 'own1', conv_type: 3 }] });
+    if (url.includes('/chat/conv/msg/list')) return ok({ msgs: [] });
+    if (url.includes('/chat/conv/msg/batch_send')) {
+      return ok({ send_msg_list: [{ store_msg_id: 'm9', conversation_id: 'own1', conversation_type: 3, fid: 'pf1' }] });
+    }
+    if (url.includes('/chat/conv/file/acquire_dl_token')) return ok({ token: 'DLTOKEN' });
+    if (url.includes('/1/clouddrive/file/download')) {
+      return ok([{ fid: 'pf1', file_name: 'a.mp4', download_url: 'https://d1.drive.quark.cn/here/a.mp4', size: 100 }]);
+    }
+    return null;
+  });
+  try {
+    const { driver } = newDriver();
+    const spec = await driver.personalFileUrl({ file: { id: 'pf1', name: 'a.mp4', size: 100, isDirectory: false }, auth: AUTH });
+    assert.equal(spec.url, 'https://d1.drive.quark.cn/here/a.mp4');
+    // wenxi 2.6.0：快传下载直链换专用下载 UA（resolvedDownloadHeaders）
+    assert.equal(spec.headers['User-Agent'], 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36');
+    const order = fake.calls.map((c) => c.url);
+    const at = (fragment) => order.findIndex((u) => u.includes(fragment));
+    assert.ok(at('/chat/conv/list') >= 0, '先查自有会话');
+    assert.ok(at('/chat/conv/msg/list') > at('/chat/conv/list'), '再复用已有消息');
+    assert.ok(at('/chat/conv/msg/batch_send') > at('/chat/conv/msg/list'), '无已有消息才发送');
+    assert.ok(at('/acquire_dl_token') > at('/chat/conv/msg/batch_send'));
+    assert.ok(at('ve=3.23.2') > at('/acquire_dl_token'));
+    const download = JSON.parse(fake.urls('/1/clouddrive/file/download')[0].options.body);
+    assert.deepEqual(download, { fids: ['pf1'], token: 'DLTOKEN' });
+  } finally {
+    fake.restore();
+  }
+});
+
+test('个人盘下载：快传会话缺失回退转存下载', async () => {
+  let downloads = 0;
+  const fake = installFake((m, url) => {
+    if (url.includes('/1/clouddrive/member')) return ok({ nickname: '测试用户', use_capacity: '1', total_capacity: '1024' });
+    if (url.includes('/chat/conv/list')) return ok({ conversations: [] });
+    if (url.includes('/1/clouddrive/file/download')) {
+      downloads += 1;
+      return ok([{ fid: 'pf1', file_name: 'a.mp4', download_url: 'https://dl.quark.cn/fallback/a.mp4', size: 100 }]);
+    }
+    return null;
+  });
+  try {
+    const { driver } = newDriver();
+    const spec = await driver.personalFileUrl({ file: { id: 'pf1', name: 'a.mp4', size: 100, isDirectory: false }, auth: AUTH });
+    assert.equal(spec.url, 'https://dl.quark.cn/fallback/a.mp4');
+    assert.equal(downloads, 1, '回退到普通 file/download');
+    assert.equal(fake.urls('/chat/conv/msg/batch_send').length, 0, '会话缺失直接回退，不再发消息');
+    assert.equal(fake.urls('/chat/conv/list').length, 1);
+  } finally {
+    fake.restore();
+  }
+});
+
+test('个人盘下载：快传 401 登录失效透出，不回退', async () => {
+  const fake = installFake((m, url) => {
+    if (url.includes('/1/clouddrive/member')) return ok({ nickname: '测试用户', use_capacity: '1', total_capacity: '1024' });
+    if (url.includes('/chat/conv/list')) return { status: 401, body: { code: 401 } };
+    if (url.includes('/1/clouddrive/file/download')) return ok([{ fid: 'pf1', download_url: 'https://dl.quark.cn/x', size: 100 }]);
+    return null;
+  });
+  try {
+    const { driver } = newDriver();
+    await assert.rejects(
+      driver.personalFileUrl({ file: { id: 'pf1', name: 'a.mp4', size: 100, isDirectory: false }, auth: AUTH }),
+      LoginRequired,
+    );
+    assert.equal(fake.urls('/1/clouddrive/file/download').length, 0, '登录失效不回退');
+  } finally {
+    fake.restore();
+  }
+});
