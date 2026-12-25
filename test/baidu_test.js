@@ -638,6 +638,8 @@ test('webLogin：pan.baidu.com 读 Cookie，BDUSS 到手即完成', () => {
   assert.equal(target.capture, 'cookie');
   assert.deepEqual(target.readyWhen, { type: 'cookie_has', names: ['BDUSS'] });
   assert.equal(target.userAgent, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36');
+  // wenxi 打开登录页前清该平台 cookie（残留 passport 半登录态会干扰官方页）
+  assert.deepEqual(target.clearCookieDomains, ['https://pan.baidu.com', 'https://passport.baidu.com']);
 });
 
 test('网页登录：BDUSS Cookie → 校验账号 → done', async () => {
